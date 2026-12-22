@@ -29,3 +29,41 @@ Added tests to verify that:
 Ran `npm test`.
 
 Result: 7 tests passed, 0 failed.
+
+
+
+## Bug #1 – Late-night leads missing from the morning digest
+
+**Issue:**
+
+Leads created during the previous IST calendar day could be excluded from the next morning's digest when the application ran in a UTC environment.
+
+**Root Cause:**
+
+In `server/lib/digest.js`, the start of the digest window was created using:
+
+`new Date(`${ymd}T00:00:00`)`
+
+This relied on the server's local timezone. AWS Lambda uses UTC by default, so the start boundary was calculated as midnight UTC instead of midnight IST.
+
+**Fix:**
+
+Changed the start boundary to explicitly use the IST timezone offset:
+
+`new Date(`${ymd}T00:00:00+05:30`)`
+
+The end boundary already used the explicit IST offset.
+
+**Regression Test:**
+
+Created `test/digest.test.js` to verify that the digest covers the complete previous IST calendar day.
+
+Tested under UTC using:
+
+`$env:TZ = "UTC"`
+
+**Verification:**
+
+Ran `npm test`.
+
+Result: 8 tests passed, 0 failed.

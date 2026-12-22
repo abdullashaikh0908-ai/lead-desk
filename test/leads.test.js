@@ -221,3 +221,77 @@ test('lead list includes owner names and note counts', async () => {
 });
 
 
+test('duplicate enquiry submissions create only one lead and one email', async () => {
+  const t = await startTestServer();
+
+  const body = {
+    name: 'Duplicate Customer',
+    email: 'duplicate@mail.example',
+    message: 'I want to know more.',
+    team: 'sales',
+    submission_id: 'test-submission-001',
+  };
+
+  const first = await t.request('/api/leads', {
+    method: 'POST',
+    body,
+  });
+
+  const second = await t.request('/api/leads', {
+    method: 'POST',
+    body,
+  });
+
+  assert.equal(first.status, 201);
+  assert.equal(second.status, 200);
+  assert.equal(first.body.id, second.body.id);
+
+  const leads = t.db
+    .prepare('SELECT COUNT(*) AS count FROM leads WHERE submission_id = ?')
+    .get(body.submission_id);
+
+  const emails = t.db
+    .prepare('SELECT COUNT(*) AS count FROM outbox')
+    .get();
+
+  assert.equal(leads.count, 1);
+  assert.equal(emails.count, 1);
+
+  await t.close();
+});
+
+test('simultaneous duplicate submissions create only one lead and one email', async () => {
+  const t = await startTestServer();
+
+  const body = {
+    name: 'Concurrent Customer',
+    email: 'concurrent@mail.example',
+    message: 'Please contact me.',
+    team: 'sales',
+    submission_id: 'test-submission-002',
+  };
+
+  const results = await Promise.all([
+    t.request('/api/leads', { method: 'POST', body }),
+    t.request('/api/leads', { method: 'POST', body }),
+  ]);
+
+  assert.equal(results.filter((result) => result.status === 201).length, 1);
+  assert.equal(results.filter((result) => result.status === 200).length, 1);
+  assert.equal(results[0].body.id, results[1].body.id);
+
+  const leads = t.db
+    .prepare('SELECT COUNT(*) AS count FROM leads WHERE submission_id = ?')
+    .get(body.submission_id);
+
+  const emails = t.db
+    .prepare('SELECT COUNT(*) AS count FROM outbox')
+    .get();
+
+  assert.equal(leads.count, 1);
+  assert.equal(emails.count, 1);
+
+  await t.close();
+});
+
+

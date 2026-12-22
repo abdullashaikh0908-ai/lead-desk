@@ -165,3 +165,37 @@ Ran `npm test`.
 
 Result: 11 tests passed, 0 failed.
 
+
+
+## Bug #6 – Duplicate leads and thank-you emails
+
+**Issue:**
+
+Users on slow mobile connections could tap Send multiple times, creating duplicate leads and sending multiple thank-you emails.
+
+**Root Cause:**
+
+The backend accepted repeated submission IDs without checking whether they had already been processed. The database also had no unique constraint on `submission_id`.
+
+Additionally, the thank-you email was sent before the lead was inserted.
+
+**Fix:**
+
+- Added migration `005_unique_submission_id.sql` to clean up repeated existing submission IDs and create a unique index.
+- Updated the enquiry endpoint to insert the lead before sending the thank-you email.
+- Used `ON CONFLICT(submission_id) DO NOTHING` to prevent duplicate leads.
+- Duplicate requests now receive the original lead ID without triggering another email.
+- Kept the frontend submission ID unchanged across retries.
+
+**Regression Tests:**
+
+Added tests verifying that:
+- Repeated submissions create only one lead and one email.
+- Simultaneous duplicate submissions create only one lead and one email.
+
+**Verification:**
+
+Ran `npm test`.
+
+Result: 13 tests passed, 0 failed.
+

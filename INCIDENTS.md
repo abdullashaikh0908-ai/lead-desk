@@ -132,3 +132,36 @@ Ran `npm test`.
 
 Result: 10 tests passed, 0 failed.
 
+
+## Bug #5 – Existing notes disappear after migration
+
+**Issue:**
+
+Existing notes became unavailable after migration 003 introduced the new `content` column.
+
+**Root Cause:**
+
+Migration `003_notes_content.sql` contained:
+
+`UPDATE notes SET content = body WHERE content IS NOT NULL;`
+
+Newly added content values were NULL, so the condition prevented existing note contents from being copied from the old `body` column.
+
+**Fix:**
+
+Created a new migration, `004_fix_notes_content.sql`, containing:
+
+`UPDATE notes SET content = body WHERE content IS NULL;`
+
+The original migration was not modified because it may already have been applied in production.
+
+**Regression Test:**
+
+Added `test/migrations.test.js` to simulate the migration sequence, reproduce the missing content, apply migration 004, and verify that the original note is restored.
+
+**Verification:**
+
+Ran `npm test`.
+
+Result: 11 tests passed, 0 failed.
+

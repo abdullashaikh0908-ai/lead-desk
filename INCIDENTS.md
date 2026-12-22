@@ -67,3 +67,31 @@ Tested under UTC using:
 Ran `npm test`.
 
 Result: 8 tests passed, 0 failed.
+
+
+## Bug #2 – Leads Today counter resets unexpectedly
+
+**Issue:**
+
+The dashboard's Leads Today counter could reset or display inconsistent values when the application restarted or multiple application instances were running.
+
+**Root Cause:**
+
+In `server/app.js`, the counter was maintained using in-memory variables (`leadsToday` and `counterDay`). Each application instance maintained its own counter, and new instances initialized it to zero.
+
+**Fix:**
+
+Removed the in-memory counter and changed the `/api/stats` endpoint to calculate the number of leads created during the current IST calendar day directly from the SQLite database.
+
+The query uses explicit IST date boundaries converted to UTC.
+
+**Regression Test:**
+
+Added a test that creates two application instances sharing the same database, creates a lead through one instance, and verifies that the other instance reports the correct count.
+
+**Verification:**
+
+Ran `npm test`.
+
+Result: 9 tests passed, 0 failed.
+

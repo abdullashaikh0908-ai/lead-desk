@@ -1,3 +1,5 @@
+import { createApp } from '../server/app.js';
+import { createMailer } from '../server/lib/mailer.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { startTestServer, addUser } from './helpers.js';
@@ -132,4 +134,38 @@ test('manager cannot add notes to another team lead', async () => {
 
   await t.close();
 });
+
+
+test('leads today count is consistent across application instances', async () => {
+  const t = await startTestServer();
+
+  const app = createApp({
+    db: t.db,
+    mailer: createMailer(t.db, { delayMs: 5 }),
+  });
+
+  const server = await new Promise((resolve) => {
+    const s = app.listen(0, () => resolve(s));
+  });
+
+  const base = `http://127.0.0.1:${server.address().port}`;
+
+  await t.request('/api/leads', {
+    method: 'POST',
+    body: {
+      name: 'Counter Test',
+      email: 'counter@mail.example',
+      message: 'Testing the counter',
+    },
+  });
+
+  const res = await fetch(`${base}/api/stats`);
+  const stats = await res.json();
+
+  assert.equal(stats.leadsToday, 1);
+
+  await new Promise((resolve) => server.close(resolve));
+  await t.close();
+});
+
 

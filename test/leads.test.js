@@ -169,3 +169,55 @@ test('leads today count is consistent across application instances', async () =>
 });
 
 
+test('lead list includes owner names and note counts', async () => {
+  const t = await startTestServer();
+
+  addUser(t.db, { id: 1, role: 'admin', team: 'sales' });
+  addUser(t.db, { id: 2, role: 'member', team: 'sales' });
+
+  const firstLead = await t.request('/api/leads', {
+    method: 'POST',
+    body: {
+      name: 'Assigned Customer',
+      email: 'assigned@mail.example',
+      message: 'Assigned enquiry',
+    },
+  });
+
+  const secondLead = await t.request('/api/leads', {
+    method: 'POST',
+    body: {
+      name: 'Unassigned Customer',
+      email: 'unassigned@mail.example',
+      message: 'Unassigned enquiry',
+    },
+  });
+
+  t.db.prepare('UPDATE leads SET owner_id = ? WHERE id = ?')
+    .run(2, firstLead.body.id);
+
+  t.db.prepare(
+    'INSERT INTO notes (lead_id, author_id, body, content) VALUES (?, ?, ?, ?)'
+  ).run(firstLead.body.id, 1, 'First note', 'First note');
+
+  t.db.prepare(
+    'INSERT INTO notes (lead_id, author_id, body, content) VALUES (?, ?, ?, ?)'
+  ).run(firstLead.body.id, 1, 'Second note', 'Second note');
+
+  const res = await t.request('/api/leads', { userId: 1 });
+
+  assert.equal(res.status, 200);
+
+  const assigned = res.body.find((lead) => lead.id === firstLead.body.id);
+  const unassigned = res.body.find((lead) => lead.id === secondLead.body.id);
+
+  assert.equal(assigned.owner_name, 'User 2');
+  assert.equal(assigned.notes_count, 2);
+
+  assert.equal(unassigned.owner_name, null);
+  assert.equal(unassigned.notes_count, 0);
+
+  await t.close();
+});
+
+

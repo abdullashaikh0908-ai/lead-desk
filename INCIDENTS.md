@@ -95,3 +95,40 @@ Ran `npm test`.
 
 Result: 9 tests passed, 0 failed.
 
+
+
+## Bug #3 – Lead list takes several seconds to load
+
+**Issue:**
+
+The lead list became slow when hundreds of leads were present.
+
+**Root Cause:**
+
+The `/api/leads` endpoint in `server/app.js` used multiple database queries for every lead:
+- One query to retrieve the owner's name.
+- One query to count the lead's notes.
+
+This created an N+1 query problem, resulting in hundreds of additional database queries.
+
+**Fix:**
+
+Replaced the individual queries with a single SQL query using:
+- LEFT JOIN to retrieve owner names.
+- A grouped subquery to calculate note counts.
+- COALESCE to return zero when a lead has no notes.
+
+**Regression Test:**
+
+Added a test verifying that the lead list correctly returns:
+- Assigned owner's name.
+- Correct note count.
+- Null owner for unassigned leads.
+- Zero notes for leads without notes.
+
+**Verification:**
+
+Ran `npm test`.
+
+Result: 10 tests passed, 0 failed.
+

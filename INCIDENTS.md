@@ -1,37 +1,3 @@
-
-## Bug #4 – Managers can access leads belonging to other teams
-
-**Issue:**
-
-Managers could view leads belonging to other teams. They could also access those leads directly using their IDs and add notes to them.
-
-**Root Cause:**
-
-The `leadScope()` function in `server/lib/access.js` treated both admins and managers as unrestricted users by returning `1 = 1`.
-
-Additionally, the individual lead details and notes endpoints in `server/app.js` checked whether a lead existed but did not verify whether the current user had permission to access it.
-
-**Fix:**
-
-- Updated `leadScope()` so admins retain access to all leads, managers can access only leads belonging to their team, and members retain their existing restrictions.
-- Applied the same access scope to the individual lead details endpoint.
-- Applied the same access scope to the notes creation endpoint.
-
-**Regression Tests:**
-
-Added tests to verify that:
-- Managers can only list leads belonging to their team.
-- Managers cannot access another team's lead directly.
-- Managers cannot add notes to another team's lead.
-
-**Verification:**
-
-Ran `npm test`.
-
-Result: 7 tests passed, 0 failed.
-
-
-
 ## Bug #1 – Late-night leads missing from the morning digest
 
 **Issue:**
@@ -68,7 +34,6 @@ Ran `npm test`.
 
 Result: 8 tests passed, 0 failed.
 
-
 ## Bug #2 – Leads Today counter resets unexpectedly
 
 **Issue:**
@@ -94,8 +59,6 @@ Added a test that creates two application instances sharing the same database, c
 Ran `npm test`.
 
 Result: 9 tests passed, 0 failed.
-
-
 
 ## Bug #3 – Lead list takes several seconds to load
 
@@ -132,6 +95,36 @@ Ran `npm test`.
 
 Result: 10 tests passed, 0 failed.
 
+## Bug #4 – Managers can access leads belonging to other teams
+
+**Issue:**
+
+Managers could view leads belonging to other teams. They could also access those leads directly using their IDs and add notes to them.
+
+**Root Cause:**
+
+The `leadScope()` function in `server/lib/access.js` treated both admins and managers as unrestricted users by returning `1 = 1`.
+
+Additionally, the individual lead details and notes endpoints in `server/app.js` checked whether a lead existed but did not verify whether the current user had permission to access it.
+
+**Fix:**
+
+- Updated `leadScope()` so admins retain access to all leads, managers can access only leads belonging to their team, and members retain their existing restrictions.
+- Applied the same access scope to the individual lead details endpoint.
+- Applied the same access scope to the notes creation endpoint.
+
+**Regression Tests:**
+
+Added tests to verify that:
+- Managers can only list leads belonging to their team.
+- Managers cannot access another team's lead directly.
+- Managers cannot add notes to another team's lead.
+
+**Verification:**
+
+Ran `npm test`.
+
+Result: 7 tests passed, 0 failed.
 
 ## Bug #5 – Existing notes disappear after migration
 
@@ -165,8 +158,6 @@ Ran `npm test`.
 
 Result: 11 tests passed, 0 failed.
 
-
-
 ## Bug #6 – Duplicate leads and thank-you emails
 
 **Issue:**
@@ -198,4 +189,3 @@ Added tests verifying that:
 Ran `npm test`.
 
 Result: 13 tests passed, 0 failed.
-
